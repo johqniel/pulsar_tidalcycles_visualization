@@ -1,0 +1,15 @@
+# Ignore dependencies
+node_modules/
+
+# Ignore extracted reference code
+code_to_use/
+strudel/
+tidal/
+pulsar-tidalcycles-master/
+
+# Ignore temporary scratch scripts
+scratch/
+
+# Ignore macOS system files
+.DS_Store
+*.log

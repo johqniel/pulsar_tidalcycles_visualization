@@ -1,0 +1,21 @@
+{
+  "name": "pulsar-tidal-visualizer",
+  "main": "./lib/main",
+  "version": "1.0.0",
+  "description": "Predictive DAWs-style visualizer for Tidal Cycles in the Pulsar text editor",
+  "activationCommands": {
+    "atom-workspace": [
+      "pulsar-visualizer:toggle-timeline",
+      "pulsar-visualizer:toggle-config",
+      "pulsar-visualizer:start"
+    ]
+  },
+  "dependencies": {
+    "osc-min": "^1.1.2",
+    "fraction.js": "^4.3.7"
+  },
+  "engines": {
+    "atom": ">=1.0.0 <2.0.0"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,6 @@
+{
+  "atom-workspace": {
+    "ctrl-alt-v": "pulsar-visualizer:toggle-timeline",
+    "ctrl-alt-c": "pulsar-visualizer:toggle-config"
+  }
+}

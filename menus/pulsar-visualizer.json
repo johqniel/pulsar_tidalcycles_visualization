@@ -1,0 +1,18 @@
+{
+  "menu": [{
+    "label": "Packages",
+    "submenu": [{
+      "label": "Tidal Visualizer",
+      "submenu": [{
+        "label": "Toggle Timeline View",
+        "command": "pulsar-visualizer:toggle-timeline"
+      }, {
+        "label": "Toggle Configuration View",
+        "command": "pulsar-visualizer:toggle-config"
+      }, {
+        "label": "Start Visualizer",
+        "command": "pulsar-visualizer:start"
+      }]
+    }]
+  }]
+}
