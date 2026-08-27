@@ -8,7 +8,10 @@ hSetEncoding stdout utf8
 let editorTarget = Target {oName = "editor", oAddress = "127.0.0.1", oPort = 6013, oLatency = 0.02, oSchedule = Pre BundleStamp, oWindow = Nothing, oHandshake = False, oBusPort = Nothing }
 let editorShape = OSCContext "/editor/highlights"
 
-let visualizerTarget = Target {oName = "PulsarVisualizer", oAddress = "127.0.0.1", oPort = 57130, oLatency = 0.0, oSchedule = Pre MessageStamp, oWindow = Nothing, oHandshake = False, oBusPort = Nothing }
+-- oLatency = 2.0: send visualizer OSC 2 seconds ahead of playback.
+-- This gives the plugin ~1 cycle of future haps to show as a punchcard preview.
+-- Audio latency (superdirt) is unchanged.
+let visualizerTarget = Target {oName = "PulsarVisualizer", oAddress = "127.0.0.1", oPort = 57130, oLatency = 2.0, oSchedule = Pre MessageStamp, oWindow = Nothing, oHandshake = False, oBusPort = Nothing }
 
 tidal <- startStream (defaultConfig {cFrameTimespan = 1/50}) [(superdirtTarget {oLatency = 0.2}, [superdirtShape]), (editorTarget, [editorShape]), (visualizerTarget, [superdirtShape])]
 
