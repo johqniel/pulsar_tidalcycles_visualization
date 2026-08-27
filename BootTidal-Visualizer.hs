@@ -3,17 +3,107 @@
 
 import Sound.Tidal.Context
 import System.IO (hSetEncoding, stdout, utf8)
+import Control.Concurrent (forkIO, threadDelay)
+import Control.Concurrent.MVar (readMVar)
+import qualified Sound.Osc.Fd as O
+import Sound.Osc.Transport.Fd.Udp (openUdp)
+import qualified Data.Map.Strict as Map
+import Control.Monad (forever, forM_, when)
+import Data.Coerce (coerce)
+import Data.IORef (newIORef, readIORef, modifyIORef')
+import qualified Control.Exception as E
+
 hSetEncoding stdout utf8
 
 let editorTarget = Target {oName = "editor", oAddress = "127.0.0.1", oPort = 6013, oLatency = 0.02, oSchedule = Pre BundleStamp, oWindow = Nothing, oHandshake = False, oBusPort = Nothing }
 let editorShape = OSCContext "/editor/highlights"
 
--- oLatency = 2.0: send visualizer OSC 2 seconds ahead of playback.
--- This gives the plugin ~1 cycle of future haps to show as a punchcard preview.
--- Audio latency (superdirt) is unchanged.
-let visualizerTarget = Target {oName = "PulsarVisualizer", oAddress = "127.0.0.1", oPort = 57130, oLatency = 2.0, oSchedule = Pre MessageStamp, oWindow = Nothing, oHandshake = False, oBusPort = Nothing }
+-- No visualizer target in startStream — the background thread handles it.
+tidal <- startStream (defaultConfig {cFrameTimespan = 1/50}) [(superdirtTarget {oLatency = 0.2}, [superdirtShape]), (editorTarget, [editorShape])]
 
-tidal <- startStream (defaultConfig {cFrameTimespan = 1/50}) [(superdirtTarget {oLatency = 0.2}, [superdirtShape]), (editorTarget, [editorShape]), (visualizerTarget, [superdirtShape])]
+:{
+-- Visualizer lookahead thread -------------------------------------------------
+-- Queries the current pattern for `previewSeconds` into the future and sends
+-- the resulting events as OSC to the Pulsar visualizer plugin.
+--
+-- Protocol sent to UDP 57130:
+--   /viz/sync  <batchId::int> <nowCycle::float> <cps::float> <previewCycles::float>
+--   /dirt/play <key> <val> <key> <val> ...   (one per event, standard superdirt format)
+--
+-- The visualizer uses /viz/sync to anchor its clock and clear stale future events.
+
+let vizPreviewSeconds = 12.0 :: Double
+    vizIntervalUs     = 200000 :: Int          -- 200 ms between queries
+    vizPort           = 57130 :: Int
+
+    -- Convert a Tidal Value to an OSC Datum
+    valToD :: Value -> O.Datum
+    valToD (VF x)      = O.float x
+    valToD (VN x)      = O.float x
+    valToD (VI x)      = O.int32 x
+    valToD (VS x)      = O.string x
+    valToD (VR x)      = O.float (fromRational x :: Double)
+    valToD (VB True)    = O.int32 (1 :: Int)
+    valToD (VB False)   = O.int32 (0 :: Int)
+    valToD _            = O.string ""
+
+    -- Build one /dirt/play OSC message from an event
+    eventToMsg :: Double -> Event ValueMap -> O.Message
+    eventToMsg cps e =
+      let vals  = value e
+          wop   = wholeOrPart e
+          cyc   = fromRational (start wop) :: Double
+          dur   = fromRational (stop wop - start wop) :: Double
+          delta = if cps > 0 then dur / cps else dur
+          extra = Map.fromList
+                    [ ("cycle",  VF cyc)
+                    , ("cps",    VF cps)
+                    , ("delta",  VF delta)
+                    ]
+          combined = Map.union vals extra        -- vals takes precedence
+          pairs    = concatMap (\(k,v) -> [O.string k, valToD v])
+                              (Map.toList combined)
+      in O.Message "/dirt/play" pairs
+
+    vizThread :: IO ()
+    vizThread = do
+      udp     <- openUdp "127.0.0.1" vizPort
+      batchRef <- newIORef (0 :: Int)
+      forever $ do
+        -- Read current state
+        pMap     <- readMVar (sPMapMV tidal)
+        sMap     <- readMVar (sStateMV tidal)
+        sGlobalF <- readMVar (sGlobalFMV tidal)
+        cpsR     <- streamGetcps tidal
+        nowR     <- streamGetnow tidal
+        let cps     = fromRational cpsR :: Double
+            now     = nowR
+            preview = toRational (vizPreviewSeconds * cps)
+            pat     = sGlobalF $ playStack pMap
+            sMap'   = Map.insert "_cps" (VF cps) sMap
+            events  = filter eventHasOnset
+                    $ queryArc pat (Arc now (now + preview))
+
+        -- Bump batch counter
+        modifyIORef' batchRef (+1)
+        batch <- readIORef batchRef
+
+        -- Send sync + events (catch errors if visualizer not yet listening)
+        E.catch (do
+          O.sendMessage udp $ O.Message "/viz/sync"
+            [ O.int32 batch
+            , O.float (fromRational now :: Double)
+            , O.float cps
+            , O.float (fromRational preview :: Double)
+            ]
+          forM_ events $ \e ->
+            O.sendMessage udp (eventToMsg cps e)
+          ) (\(_ :: E.SomeException) -> return ())
+
+        threadDelay vizIntervalUs
+:}
+
+_ <- forkIO vizThread
 
 :{
 let only = (hush >>)
