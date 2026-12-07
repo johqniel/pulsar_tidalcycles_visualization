@@ -1,0 +1,30 @@
+
+## Description
+
+This is an integration of the Strudel Pattern visualization into Pulsar. 
+
+## How to use
+
+For it to work you need to use the tidal cycles plugin. Then you can start this plugin from packages -> Tidal Visualizer -> start Viusualizer
+
+## Contribute
+
+Please report any suggestions and bugs to dnoguesk@smail.uni-koeln.de
+
+
+## License
+
+Copyright (C) 2026 Daniel Nogues Kollert
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.

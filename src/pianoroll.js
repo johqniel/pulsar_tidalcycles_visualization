@@ -142,6 +142,7 @@ export function __pianoroll({
   fontFamily,
   ctx,
   id,
+  valueMargin = 0,
 } = {}) {
   const w = ctx.canvas.width;
   const h = ctx.canvas.height;
@@ -158,10 +159,15 @@ export function __pianoroll({
     to = timeframeProp;
   }
   const timeAxis = vertical ? h : w;
-  const valueAxis = vertical ? w : h;
+  const fullValueAxis = vertical ? w : h;
+  // valueMargin: fraction (0–0.5) of canvas reserved as margin on each side
+  const marginPx = Math.floor(fullValueAxis * valueMargin);
+  const valueAxis = fullValueAxis - 2 * marginPx;
   let timeRange = vertical ? [timeAxis, 0] : [0, timeAxis]; // pixel range for time
   const timeExtent = to - from; // number of seconds that fit inside the canvas frame
-  const valueRange = vertical ? [0, valueAxis] : [valueAxis, 0]; // pixel range for values
+  const valueRange = vertical
+    ? [marginPx, marginPx + valueAxis]
+    : [marginPx + valueAxis, marginPx]; // pixel range for values
   let valueExtent = maxMidi - minMidi + 1; // number of "slots" for values, overwritten if autorange true
   let barThickness = valueAxis / valueExtent; // pixels per value, overwritten if autorange true
   let foldValues = [];
@@ -270,10 +276,10 @@ export function __pianoroll({
   ctx.beginPath();
   if (vertical) {
     ctx.moveTo(0, playheadPosition);
-    ctx.lineTo(valueAxis, playheadPosition);
+    ctx.lineTo(fullValueAxis, playheadPosition);
   } else {
     ctx.moveTo(playheadPosition, 0);
-    ctx.lineTo(playheadPosition, valueAxis);
+    ctx.lineTo(playheadPosition, fullValueAxis);
   }
   ctx.stroke();
   return this;
