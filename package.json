@@ -1,7 +1,7 @@
 {
   "name": "tidal-visualizer",
   "main": "./lib/main",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Predictive DAWs-style visualizer for Tidal Cycles in the Pulsar text editor",
   "activationCommands": {
     "atom-workspace": [
